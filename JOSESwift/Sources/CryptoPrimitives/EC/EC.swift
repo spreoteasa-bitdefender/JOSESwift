@@ -148,6 +148,8 @@ internal struct EC {
     typealias KeyType = SecKey
     typealias PrivateKey = ECPrivateKey
     typealias PublicKey = ECPublicKey
+    private static let localAuthenticationCFErrorDomain = "com.apple.LocalAuthentication" as CFString
+
 
     ///  Signs input data with a given elliptic curve algorithm and the corresponding private key.
     ///
@@ -172,13 +174,17 @@ internal struct EC {
                 let errorDomain = CFErrorGetDomain(cfError)
                 let errorCode = CFErrorGetCode(cfError)
 
-                #if !os(tvOS)
-                #if canImport(LocalAuthentication)
+#if !os(tvOS)
+#if canImport(LocalAuthentication)
                 if errorDomain == LAErrorDomain as CFErrorDomain {
                     throw ECError.localAuthenticationFailed(errorCode: errorCode)
                 }
-                #endif
-                #endif
+#endif
+#else
+                if errorDomain == localAuthenticationCFErrorDomain {
+                    throw ECError.localAuthenticationFailed(errorCode: errorCode)
+                }
+#endif
                 throw ECError.signingFailed(description: "Error creating signature. (CFError: \(cfError))")
             }
             fatalError("SecKeyCreateSignature returned nil but did not set CFError object.")
